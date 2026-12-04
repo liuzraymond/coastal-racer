@@ -5,7 +5,7 @@ export const PHYSICS_STEP = 1 / 60;
 export const MAX_STEPS_PER_FRAME = 5;
 
 // Track
-export const TRACK_HALF_WIDTH = 7;
+export const TRACK_HALF_WIDTH = 9;
 export const BARRIER_HEIGHT = 1.2;
 export const ROAD_SEGMENT_LENGTH = 2;
 /** Road surface extends this far past the barrier face so wheels never find an edge. */
@@ -199,9 +199,9 @@ export const RAM_TIME = 0.5;
 /** Sudden change of horizontal velocity (m/s in one step) that counts as an impact. */
 export const IMPACT_MIN_DV = 2.5;
 export const WRECK_DV_CAR = 12;
-export const WRECK_DV_WALL = 25;
+export const WRECK_DV_WALL = 40;
 /** A barrier hit only wrecks when the car was driving almost straight into it. */
-export const WRECK_WALL_HEAD_ON = 0.8;
+export const WRECK_WALL_HEAD_ON = 0.9;
 export const WRECK_UPSIDE_DOWN_TIME = 1.5;
 export const WRECK_STUCK_TIME = 3;
 export const WRECK_STUCK_DISTANCE = 5;
@@ -224,7 +224,7 @@ export const NEAR_MISS_COOLDOWN = 3;
 
 // Barrier scraping
 export const SCRAPE_MARGIN = 0.12; // how close to the wall counts as touching it
-export const SCRAPE_DECEL = 9; // m/s² lost while rubbing along a barrier
+export const SCRAPE_DECEL = 3; // m/s² lost while rubbing along a barrier
 export const SCRAPE_MIN_SPEED = 12;
 
 // Impact pairing
@@ -237,3 +237,15 @@ export const NEAR_MISS_AFTER_HIT = 0.5; // seconds after contact during which no
 export const RESULTS_DELAY = 2.2; // seconds between the flag and the results screen
 export const FINISH_BRAKE = 0.6; // brake applied to the player's car after the flag
 export const RAM_COOLDOWN = 4; // seconds before the same bot may ram again
+
+// Forgiving barriers
+/** Share of its speed a car keeps after glancing off a barrier, redirected along the road. */
+export const WALL_SPEED_KEPT = 0.88;
+/** Above this head-on factor a barrier hit is a real crash and gets no help. */
+export const WALL_ASSIST_MAX_HEAD_ON = 0.75;
+/** How quickly a car touching a barrier is turned to face along the road, 1/s. */
+export const WALL_STRAIGHTEN_RATE = 5;
+/** Seconds after bouncing off a barrier during which the car is helped to straighten. */
+export const WALL_ASSIST_TIME = 0.7;
+/** Sideways speed (m/s) given to a car bouncing off a barrier, back toward the road. */
+export const WALL_PUSH_OFF = 1.5;

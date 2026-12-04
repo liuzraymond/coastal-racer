@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { Quaternion, Vector3 } from 'three';
 import { NO_INPUT } from '../src/car/carInput';
 import * as C from '../src/config';
 import { findOtherParty, Simulation } from '../src/sim/simulation';
@@ -140,6 +141,30 @@ describe('impacts', () => {
     expect(sim.wrecks.wreckCount(0)).toBe(0);
     expect(sim.cars[0].speed).toBeGreaterThan(25);
     expect(sim.track.delta(40, sim.carS[0])).toBeGreaterThan(100);
+  });
+
+  test('hitting a barrier at 30 degrees keeps most of the speed and straightens the car', async () => {
+    const sim = await Simulation.create('medium', {}, { catchUp: false });
+    while (sim.race.phase === 'countdown') sim.step(NO_INPUT);
+    const drivers = (sim as unknown as { drivers: Map<number, unknown> }).drivers;
+    for (const id of [1, 2, 3, 4, 5]) { drivers.delete(id); sim.cars[id].placeAt(1500 + id * 40, 6, 0); sim.carS[id] = 1500 + id * 40; }
+    const car = sim.cars[0];
+    car.placeAt(40, 0, 0);
+    // Turn the car 30 degrees to its right and send it at the barrier at 50 m/s.
+    const q = car.quaternion.clone().multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), -Math.PI / 6));
+    car.teleport(car.position.clone(), q, 50);
+    sim.carS[0] = 40;
+    for (let i = 0; i < 60 * 1.5; i++) sim.step(input({ throttle: 1 }));
+    expect(sim.wrecks.wreckCount(0)).toBe(0);
+    expect(car.speed).toBeGreaterThan(42);
+    const forward = new Vector3(0, 0, 1).applyQuaternion(car.quaternion);
+    expect(forward.dot(sim.track.tangentAt(sim.carS[0]))).toBeGreaterThan(0.97);
+  });
+
+  test('the road is 18 m wide between the barriers', async () => {
+    const sim = await Simulation.create('medium');
+    expect(sim.track.halfWidth).toBe(9);
+    sim.dispose();
   });
 
   test('a wrecked player car is back on the road, moving, a few seconds later', async () => {

@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { NO_INPUT } from '../src/car/carInput';
+import { TRACK_HALF_WIDTH } from '../src/config';
 import { Simulation, type Difficulty } from '../src/sim/simulation';
 
 interface Result {
@@ -51,7 +52,7 @@ describe('bots race the circuit', () => {
   test.each(['easy', 'medium', 'hard'] as Difficulty[])('all five bots finish three laps on %s', async (d) => {
     const r = await get(d);
     expect(r.finished).toEqual([true, true, true, true, true]);
-    expect(r.maxLateral).toBeLessThan(7.5);
+    expect(r.maxLateral).toBeLessThan(TRACK_HALF_WIDTH + 0.5);
   }, 120000);
 
   test('on medium the fastest bot laps in 50 to 75 seconds', async () => {

@@ -74,6 +74,7 @@ export class Simulation {
   private readonly lastHitBy: { by: number; at: number; takedown: boolean }[] = [];
   private readonly nearMissAt = new Map<number, number>();
   private clock = 0;
+  private readonly wallAssistUntil: number[] = [];
 
   static async create(difficulty: Difficulty, events: SimEvents = {}, options: SimOptions = {}): Promise<Simulation> {
     await initPhysics();
@@ -106,6 +107,7 @@ export class Simulation {
       this.preVel.push({ x: 0, z: 0 });
       this.wasAttacking.push(false);
       this.lastHitBy.push({ by: -1, at: -Infinity, takedown: false });
+      this.wallAssistUntil.push(-Infinity);
     }
 
     this.line = new RacingLine(this.track);
@@ -173,6 +175,9 @@ export class Simulation {
           car.body.applyImpulse({ x: -sv.x * k, y: 0, z: -sv.z * k }, true);
         }
       }
+      // While touching a barrier, and for a moment after bouncing off one, help the car face along the road.
+      const touching = Math.abs(this.carLateral[car.id]) > this.track.halfWidth - C.CAR_HALF_EXTENTS.x - C.SCRAPE_MARGIN;
+      if (!tumbling && (touching || this.clock < this.wallAssistUntil[car.id])) this.straightenAtWall(car, input.steer);
       const v = car.body.linvel();
       this.preVel[car.id].x = v.x;
       this.preVel[car.id].z = v.z;
@@ -238,9 +243,50 @@ export class Simulation {
         }
         this.lastHitBy[id] = { by: other, at: this.clock, takedown };
       }
+      if (other === null && headOn < C.WALL_ASSIST_MAX_HEAD_ON && speed > C.SCRAPE_MIN_SPEED) {
+        this.redirectAlongRoad(this.cars[id], speed);
+        this.wallAssistUntil[id] = this.clock + C.WALL_ASSIST_TIME;
+      }
       this.wrecks.reportImpact(id, other, dv, headOn);
       this.events.onImpact?.(id, dv);
     }
+  }
+
+  /** After a glancing barrier hit the car keeps most of its speed, pointed along the road. */
+  private redirectAlongRoad(car: Car, speedBefore: number): void {
+    const t = this.track.tangentAt(this.carS[car.id]);
+    const v = car.body.linvel();
+    const along = v.x * t.x + v.z * t.z;
+    const dir = along >= 0 ? 1 : -1;
+    const keep = Math.max(Math.abs(along), speedBefore * C.WALL_SPEED_KEPT);
+    const flat = Math.hypot(t.x, t.z) || 1;
+    // A small push back toward the middle of the road so the car comes off the barrier instead of grinding along it.
+    const r = this.track.rightAt(this.carS[car.id]);
+    const away = -Math.sign(this.carLateral[car.id]) * C.WALL_PUSH_OFF;
+    car.body.setLinvel({
+      x: (t.x / flat) * keep * dir + r.x * away,
+      y: Math.min(v.y, 0),
+      z: (t.z / flat) * keep * dir + r.z * away,
+    }, true);
+    // Take out the roll and pitch the impact put into the body.
+    const w = car.body.angvel();
+    car.body.setAngvel({ x: 0, y: w.y, z: 0 }, true);
+  }
+
+  /** A car rubbing a barrier is turned to face along the road so it can drive away. */
+  private straightenAtWall(car: Car, steer: number): void {
+    const t = this.track.tangentAt(this.carS[car.id]);
+    const q = car.quaternion;
+    const fx = 2 * (q.x * q.z + q.w * q.y), fz = 1 - 2 * (q.x * q.x + q.y * q.y); // car forward in plan view
+    if (fx * t.x + fz * t.z <= 0) return; // facing backwards: leave it to the driver
+    // Signed angle from the road direction to the car's nose; a positive yaw rate increases it.
+    const error = Math.asin(Math.max(-1, Math.min(1, fx * t.z - fz * t.x)));
+    // The assist gives way to the driver's own steering.
+    const share = 1 - Math.min(1, Math.abs(steer));
+    if (share <= 0) return;
+    const w = car.body.angvel();
+    const want = -error * C.WALL_STRAIGHTEN_RATE;
+    car.body.setAngvel({ x: w.x, y: w.y + (want - w.y) * share, z: w.z }, true);
   }
 
   /** A close, fast pass earns the faster car some nitro. */
