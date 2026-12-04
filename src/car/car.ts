@@ -15,7 +15,6 @@ export interface Boost {
 
 const WORLD_UP = new Vector3(0, 1, 0);
 const WHEEL_RAY_GROUPS = groups(0xffff, GROUP_TRACK);
-const REAR = [2, 3];
 const FRONT = [0, 1];
 
 /**
@@ -43,6 +42,8 @@ export class Car {
   private readonly upv = new Vector3();
   private readonly vel = new Vector3();
   private readonly tmp = new Vector3();
+  private readonly scratch = new Vector3();
+  private readonly scratch2 = new Vector3();
 
   constructor(
     private readonly world: RAPIER.World,
@@ -209,7 +210,7 @@ export class Car {
 
     // Steering: limited so the corner it asks for stays within the grip budget.
     const gripLimit = Math.atan((C.CAR_WHEELBASE * C.STEER_LATERAL_ACCEL) / Math.max(1, speed * speed));
-    const limit = Math.min(C.STEER_MAX, gripLimit * (1 + (C.DRIFT_STEER_LIMIT_SCALE - 1) * d));
+    const limit = Math.min(C.STEER_MAX, gripLimit);
     const target = input.steer * limit;
     const rate = (Math.abs(target) < Math.abs(this.steerAngle) ? C.STEER_RETURN_RATE : C.STEER_RATE) * dt;
     this.steerAngle += Math.max(-rate, Math.min(rate, target - this.steerAngle));
@@ -217,12 +218,9 @@ export class Car {
     // The controller's positive steering turns toward chassis +x (left), so negate.
     for (const i of FRONT) this.vehicle.setWheelSteering(i, -this.steerAngle);
 
-    for (const i of REAR) {
-      this.vehicle.setWheelSideFrictionStiffness(i, C.WHEEL_SIDE_STIFFNESS * (1 + (C.DRIFT_REAR_GRIP - 1) * d));
-    }
-    for (const i of FRONT) {
-      this.vehicle.setWheelSideFrictionStiffness(i, C.WHEEL_SIDE_STIFFNESS * (1 + (C.DRIFT_FRONT_GRIP - 1) * d));
-    }
+    // In a drift the tyres let go and the slide is steered by this class instead (see below).
+    const tyreGrip = C.WHEEL_FRICTION_SLIP + (C.DRIFT_TYRE_FRICTION_SLIP - C.WHEEL_FRICTION_SLIP) * d;
+    for (let i = 0; i < 4; i++) this.vehicle.setWheelFrictionSlip(i, tyreGrip);
 
     // Drive and braking act on the body directly, along the car's heading in the road plane.
     if (grounded >= 2) {
@@ -261,14 +259,29 @@ export class Car {
       changed = true;
 
       if (d > 0 && absSpeed > 3) {
-        // Drift assist: hold a slip angle set by the steering, and keep the car turning.
-        const slip = Math.atan2(this.vel.dot(this.rgt), absSpeed);
-        const steer = Math.abs(input.steer) > 0.1 ? input.steer : Math.sign(-slip) * 0.3;
-        const targetSlip = -steer * C.DRIFT_TARGET_SLIP; // nose points into the turn, car slides outward
-        const pathYawRate = (steer * C.DRIFT_LATERAL_ACCEL) / Math.max(absSpeed, 15);
-        const yawRate = -ang.dot(this.upv); // positive = turning right
-        const yawAccel = (slip - targetSlip) * C.DRIFT_SLIP_GAIN + (pathYawRate - yawRate) * C.DRIFT_YAW_DAMPING;
-        ang.addScaledVector(this.upv, -yawAccel * dt * d);
+        // Arcade drift. The car's path bends at a rate set by the steering input,
+        // and its nose is held at a slip angle into the turn.
+        const vdir = this.scratch.copy(this.vel).addScaledVector(this.upv, -this.vel.dot(this.upv));
+        const planar = vdir.length();
+        if (planar > 1) {
+          vdir.multiplyScalar(1 / planar);
+          const rightOfTravel = this.scratch2.crossVectors(vdir, this.upv);
+          const lateral = input.steer * C.DRIFT_LATERAL_ACCEL * d;
+          this.body.applyImpulse(rightOfTravel.multiplyScalar(lateral * m * dt), true);
+          this.body.applyImpulse(vdir.multiplyScalar(-C.DRIFT_DRAG * Math.abs(input.steer) * d * m * dt), true);
+
+          const slip = Math.atan2(this.vel.dot(this.rgt), Math.max(1, this.vel.dot(this.fwd)));
+          const held = Math.abs(input.steer) > 0.05;
+          const targetSlip = held
+            ? -Math.sign(input.steer) * C.DRIFT_TARGET_SLIP * (C.DRIFT_MIN_SLIP_FRACTION + (1 - C.DRIFT_MIN_SLIP_FRACTION) * Math.abs(input.steer))
+            : 0;
+          const pathYawRate = (input.steer * C.DRIFT_LATERAL_ACCEL) / Math.max(planar, 8);
+          let wantYaw = pathYawRate + (slip - targetSlip) * C.DRIFT_SLIP_GAIN; // positive = turning right
+          wantYaw = Math.max(-C.DRIFT_MAX_YAW_RATE, Math.min(C.DRIFT_MAX_YAW_RATE, wantYaw));
+          const yawNow = -ang.dot(this.upv);
+          const blend = (1 - Math.exp(-C.DRIFT_YAW_RESPONSE * dt)) * d;
+          ang.addScaledVector(this.upv, -(wantYaw - yawNow) * blend);
+        }
       }
     }
 

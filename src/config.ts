@@ -71,17 +71,24 @@ export const STEER_RETURN_RATE = 4.0;
 // Drift
 export const DRIFT_MIN_SPEED = 12;
 export const DRIFT_MIN_SLIP = 0.15;
-/** Rear side grip while drifting, as a fraction of normal. */
-export const DRIFT_REAR_GRIP = 0.35;
-export const DRIFT_FRONT_GRIP = 0.9;
+/** Rear side stiffness while drifting, as a fraction of normal (legacy; tyres mostly let go). */
+export const DRIFT_REAR_GRIP = 1;
+export const DRIFT_FRONT_GRIP = 1;
+/** Tyre grip budget while drifting; small, because the slide is steered directly. */
+export const DRIFT_TYRE_FRICTION_SLIP = 0.2;
 export const DRIFT_RECOVER_TIME = 0.3;
-/** Slip angle the drift assist steers the car toward at full lock. */
+/** Slip angle held at full lock. */
 export const DRIFT_TARGET_SLIP = 0.5;
-export const DRIFT_SLIP_GAIN = 9; // yaw acceleration per radian of slip error
-export const DRIFT_YAW_DAMPING = 2.5;
-export const DRIFT_STEER_LIMIT_SCALE = 1.8;
-/** Yaw rate the car carries in a drift is that of a corner at this lateral accel. */
+/** Share of the target slip held at the lightest steering input. */
+export const DRIFT_MIN_SLIP_FRACTION = 0.6;
+/** How hard the nose is pulled toward the target slip angle, 1/s. */
+export const DRIFT_SLIP_GAIN = 4;
+export const DRIFT_YAW_RESPONSE = 12; // 1/s
+export const DRIFT_MAX_YAW_RATE = 2.6; // rad/s
+/** Sideways acceleration of the car's path at full lock in a drift, m/s². */
 export const DRIFT_LATERAL_ACCEL = 17;
+/** Speed scrubbed off by a full-lock drift, m/s². */
+export const DRIFT_DRAG = 2.5;
 
 // Assists
 export const DOWNFORCE = 3.0; // N per (m/s)²
@@ -148,3 +155,40 @@ export const CAR_COUNT = 6;
 export const GRID_FIRST_ROW = 12; // metres behind the line
 export const GRID_ROW_SPACING = 9;
 export const GRID_LATERAL = 2.5;
+
+// Bots
+export const BOT_LATERAL_ACCEL = 17; // m/s² cornering budget at cornerGrip 1
+export const BOT_BRAKE_DECEL = 15;
+export const BOT_LINE_MAX_OFFSET = 5;
+export const BOT_LINE_APEX_GAIN = 420; // metres of offset per unit curvature
+export const BOT_LINE_ENTRY_GAIN = 300;
+export const BOT_LOOKAHEAD_BASE = 8;
+export const BOT_LOOKAHEAD_PER_SPEED = 0.35;
+export const BOT_DRIFT_CURVATURE = 0.009; // drift in corners tighter than about 110 m (track curvature)
+export const BOT_DRIFT_MIN_SPEED = 16;
+export const BOT_NITRO_LOOK = 150; // metres of clear road needed to boost
+export const BOT_NITRO_MIN_LEVEL = 0.3;
+export const BOT_MISTAKE_DELAY = 0.4; // seconds of late braking
+export const BOT_CORNERS_PER_LAP = 9;
+
+// Catch-up
+export const CATCHUP_FULL_GAP = 300; // metres at which the effect is strongest
+export const CATCHUP_DEAD_ZONE = 40;
+export const CATCHUP_SLOWDOWN = 0.05;
+export const CATCHUP_BRAKE_MARGIN = 0.1;
+export const CATCHUP_NITRO_FILL = 0.5;
+export const CATCHUP_ENGINE = 0.05;
+
+// Overtaking and avoidance
+export const AVOID_CAR_WIDTH = 2.6; // lateral gap below which two cars would touch
+export const AVOID_PASS_GAP = 3.2; // lateral distance kept from a car being passed
+export const AVOID_MIN_ROOM = 2.4; // road needed beside a car to try that side
+export const AVOID_RANGE_BASE = 8;
+export const AVOID_RANGE_PER_CLOSING = 1.3; // seconds of closing speed to look ahead
+export const AVOID_RANGE_MAX = 45;
+export const AVOID_MIN_CLOSING = 1.5; // m/s faster than the car ahead before passing
+export const AVOID_HOLD = 0.7; // seconds to keep the offset after the car is clear
+export const AVOID_SHIFT_RATE = 5; // m/s of sideways line change
+export const AVOID_EDGE_MARGIN = 1.6; // metres kept from the barrier
+export const RAM_AGGRESSION = 0.7;
+export const RAM_TIME = 0.5;
