@@ -2,6 +2,8 @@
 
 A 3D arcade racing game for the browser: one coastal circuit, three laps, five rivals.
 
+Play it: https://liuzraymond.github.io/coastal-racer/
+
 ## Run it
 
 ```bash
