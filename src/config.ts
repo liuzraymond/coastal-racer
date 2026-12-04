@@ -116,3 +116,21 @@ export const COLORS = {
   palmLeaf: 0x4f7a3a,
   cars: [0xc8452c, 0x2b5f9e, 0xe0b53a, 0x3f8f5a, 0xd9d6cf, 0x2a2c30],
 };
+
+// Nitro (bar runs 0..1)
+export const NITRO_MIN_TO_START = 0.05;
+export const NITRO_BURN_DRAIN = 0.25; // per second: a full bar lasts 4 s
+export const NITRO_BURN_BOOST = { accelMul: 1.5, topSpeedMul: 1.2 };
+export const NITRO_PERFECT_BOOST = { accelMul: 1.9, topSpeedMul: 1.3 };
+export const NITRO_PERFECT_SWEEP = 0.8; // seconds the marker takes to cross the bar
+export const NITRO_PERFECT_ZONE: [number, number] = [0.55, 0.75];
+export const NITRO_SHOCKWAVE_MIN = 0.999;
+export const NITRO_SHOCKWAVE_TIME = 2.0;
+export const NITRO_SHOCKWAVE_BOOST = { accelMul: 2.5, topSpeedMul: 1.45 };
+export const NITRO_TRICKLE = 0.01; // per second while idle
+export const NITRO_DRIFT_GAIN = 0.2; // per second at full angle and speed
+export const NITRO_DRIFT_FULL_SLIP = 0.6;
+export const NITRO_DRIFT_FULL_SPEED = 41.7; // 150 km/h
+export const NITRO_AIR_GAIN = 0.15; // per second
+export const NITRO_NEAR_MISS_GAIN = 0.08;
+export const NITRO_TAKEDOWN_GAIN = 0.5;
