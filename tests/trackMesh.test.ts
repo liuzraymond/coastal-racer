@@ -9,10 +9,10 @@ import { BARRIER_HEIGHT, TRACK_HALF_WIDTH } from '../src/config';
 const track = Track.fromControlPoints(COASTAL_CIRCUIT, TRACK_HALF_WIDTH);
 
 describe('road and barrier geometry', () => {
-  test('road has two vertices per 2 m cross-section and valid indices', () => {
+  test('road has two vertices per 2 m cross-section (first one repeated to close the loop) and valid indices', () => {
     const road = buildRoad(track);
     const sections = Math.ceil(track.length / 2);
-    expect(road.positions.length / 3).toBe(2 * sections);
+    expect(road.positions.length / 3).toBe(2 * (sections + 1));
     expect(road.indices.length).toBe(sections * 6);
     for (const i of road.indices) expect(i).toBeLessThan(road.positions.length / 3);
     expect(road.uvs!.length / 2).toBe(road.positions.length / 3);

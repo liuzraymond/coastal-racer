@@ -19,3 +19,100 @@ export const BARRIER_RESTITUTION = 0.1;
 
 // Physics
 export const GRAVITY = -9.81 * 2;
+
+// Car body
+export const CAR_MASS = 1200;
+/** Half extents of the chassis collider: width, height, length. */
+export const CAR_HALF_EXTENTS = { x: 0.95, y: 0.3, z: 2.2 };
+/** Centre of mass sits this far below the chassis centre. */
+export const CAR_COM_DROP = 0.35;
+/** Roll and pitch inertia are multiplied by this to calm the body. */
+export const CAR_INERTIA_SCALE = 1.6;
+export const CAR_CHASSIS_FRICTION = 0.25;
+export const CAR_CHASSIS_RESTITUTION = 0.15;
+export const CAR_SPAWN_HEIGHT = 0.75;
+
+// Wheels and suspension
+export const WHEEL_RADIUS = 0.34;
+export const WHEEL_HALF_TRACK = 0.85;
+export const WHEEL_AXLE_Z = 1.4;
+export const WHEEL_MOUNT_Y = -0.1;
+export const SUSPENSION_REST = 0.3;
+export const SUSPENSION_TRAVEL = 0.25;
+export const SUSPENSION_STIFFNESS = 45;
+export const SUSPENSION_COMPRESSION = 4.2;
+export const SUSPENSION_RELAXATION = 5.2;
+export const SUSPENSION_MAX_FORCE = 80000;
+/** Side grip budget as a multiple of wheel load. */
+export const WHEEL_FRICTION_SLIP = 2.2;
+export const WHEEL_SIDE_STIFFNESS = 1.0;
+
+// Drive
+export const CAR_TOP_SPEED = 69.4; // 250 km/h
+/** Acceleration at standstill, m/s². Falls linearly with speed. */
+export const CAR_ACCEL = 11;
+/** Fraction of acceleration lost by the time the car reaches top speed. */
+export const CAR_ACCEL_FALLOFF = 0.75;
+export const CAR_BRAKE_DECEL = 22;
+export const CAR_COAST_DECEL = 1.5;
+export const CAR_REVERSE_SPEED = 9;
+export const CAR_REVERSE_ACCEL = 6;
+/** Above its current top speed (after a boost ends) the car slows at this rate. */
+export const CAR_OVERSPEED_DECEL = 6;
+
+// Steering
+export const CAR_WHEELBASE = 2.8;
+export const STEER_MAX = 0.55;
+/** Steering is limited so cornering never asks for more than this, m/s². */
+export const STEER_LATERAL_ACCEL = 20;
+export const STEER_RATE = 2.2; // rad/s toward the target angle
+export const STEER_RETURN_RATE = 4.0;
+
+// Drift
+export const DRIFT_MIN_SPEED = 12;
+export const DRIFT_MIN_SLIP = 0.15;
+/** Rear side grip while drifting, as a fraction of normal. */
+export const DRIFT_REAR_GRIP = 0.35;
+export const DRIFT_FRONT_GRIP = 0.9;
+export const DRIFT_RECOVER_TIME = 0.3;
+/** Slip angle the drift assist steers the car toward at full lock. */
+export const DRIFT_TARGET_SLIP = 0.5;
+export const DRIFT_SLIP_GAIN = 9; // yaw acceleration per radian of slip error
+export const DRIFT_YAW_DAMPING = 2.5;
+export const DRIFT_STEER_LIMIT_SCALE = 1.8;
+/** Yaw rate the car carries in a drift is that of a corner at this lateral accel. */
+export const DRIFT_LATERAL_ACCEL = 17;
+
+// Assists
+export const DOWNFORCE = 3.0; // N per (m/s)²
+export const ROLL_DAMPING = 6; // 1/s, applied to roll rate while wheels touch
+export const AIR_ANGULAR_DAMPING = 2.5;
+export const AIR_RIGHTING = 14; // angular accel per radian of tilt while airborne
+export const UPSIDE_DOWN_UP_Y = 0.25;
+
+// Camera
+export const CAMERA_DISTANCE = 6.5;
+export const CAMERA_HEIGHT = 2.4;
+export const CAMERA_LOOK_AHEAD = 5;
+export const CAMERA_FOV = 62;
+export const CAMERA_FOV_SPEED = 13; // extra degrees at top speed
+export const CAMERA_FOV_BOOST = 10; // extra degrees at the strongest boost
+export const CAMERA_STIFFNESS = 7; // 1/s; higher follows more tightly
+export const CAMERA_SHAKE_DECAY = 6;
+
+// Colors (natural palette)
+export const COLORS = {
+  sky: 0x9fc4dc,
+  horizon: 0xd6e4ea,
+  sea: 0x2f6f8f,
+  asphalt: '#3b3e43',
+  roadLine: '#e8e6dc',
+  barrier: 0xb9b7ae,
+  sand: 0xcdbb8c,
+  grass: 0x6f8f4e,
+  rock: 0x8a8378,
+  cliff: 0x9b8f7c,
+  palmTrunk: 0x7a6248,
+  palmLeaf: 0x4f7a3a,
+  cars: [0xc8452c, 0x2b5f9e, 0xe0b53a, 0x3f8f5a, 0xd9d6cf, 0x2a2c30],
+};

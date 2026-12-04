@@ -11,17 +11,19 @@ export interface TriMesh {
 
 const ROAD_TEXTURE_REPEAT = 8;
 
-/** Road surface: one cross-section (left, right) every ROAD_SEGMENT_LENGTH metres. */
+/**
+ * Road surface: one cross-section (left, right) every ROAD_SEGMENT_LENGTH metres.
+ * The first cross-section is repeated at the end so the texture can wrap cleanly.
+ */
 export function buildRoad(track: Track): TriMesh {
   const sections = Math.ceil(track.length / ROAD_SEGMENT_LENGTH);
   const half = track.halfWidth + ROAD_MARGIN;
-  const positions = new Float32Array(sections * 6);
-  const uvs = new Float32Array(sections * 4);
+  const positions = new Float32Array((sections + 1) * 6);
+  const uvs = new Float32Array((sections + 1) * 4);
   const indices = new Uint32Array(sections * 6);
   const p = new Vector3(), r = new Vector3();
-  // v must tile cleanly round the closed loop.
   const repeats = Math.round(track.length / ROAD_TEXTURE_REPEAT);
-  for (let i = 0; i < sections; i++) {
+  for (let i = 0; i <= sections; i++) {
     const s = (i / sections) * track.length;
     track.pointAt(s, p);
     track.rightAt(s, r);
@@ -29,12 +31,11 @@ export function buildRoad(track: Track): TriMesh {
     positions.set([p.x + r.x * half, p.y + r.y * half, p.z + r.z * half], i * 6 + 3);
     const v = (i / sections) * repeats;
     uvs.set([0, v, 1, v], i * 4);
-    const l0 = i * 2, r0 = l0 + 1;
-    const l1 = ((i + 1) % sections) * 2, r1 = l1 + 1;
-    indices.set([l0, r0, l1, r0, r1, l1], i * 6);
+    if (i < sections) {
+      const l0 = i * 2, r0 = l0 + 1, l1 = l0 + 2, r1 = l0 + 3;
+      indices.set([l0, r0, l1, r0, r1, l1], i * 6);
+    }
   }
-  // The last section wraps to v = 0; nudge its far edge by duplicating is avoided
-  // because repeats is a whole number and the texture wraps.
   return { positions, indices, uvs };
 }
 

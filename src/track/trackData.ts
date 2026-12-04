@@ -23,7 +23,7 @@ const CORNERS: Corner[] = [
   sc(420, 0, 10, 110),     // turn 1
   sc(500, 280, 20, 150),   // long climbing sweep
   sc(360, 520, 30, 90),
-  sc(140, 440, 33, 70),    // left-hander after the crest
+  sc(140, 440, 33, 70),    // left-hander at the top of the hill
   sc(40, 600, 23, 60),
   HAIRPIN_IN,
   HAIRPIN_OUT,
@@ -34,7 +34,8 @@ const CORNERS: Corner[] = [
 ];
 
 const START = { x: -150 * SCALE, z: 0 };
-const CREST = { x: 250 * SCALE, z: 480 * SCALE, height: 2.2, sigma: 16 };
+// A hump on the main straight: cars at full speed leave the ground over it.
+const CREST = { x: 100 * SCALE, z: 0, height: 2.2, sigma: 16 };
 const TUNNEL_MID = { x: (AFTER_HAIRPIN.x + TUNNEL_EXIT.x) / 2, z: (AFTER_HAIRPIN.z + TUNNEL_EXIT.z) / 2 };
 const TUNNEL_LENGTH = 120;
 
