@@ -142,3 +142,9 @@ export const RACE_CHECKPOINTS = 8;
 export const WRONG_WAY_TIME = 1;
 /** A jump in track position larger than this in one step is a teleport, not driving. */
 export const TELEPORT_DISTANCE = 40;
+
+// Grid
+export const CAR_COUNT = 6;
+export const GRID_FIRST_ROW = 12; // metres behind the line
+export const GRID_ROW_SPACING = 9;
+export const GRID_LATERAL = 2.5;
