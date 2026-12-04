@@ -3,6 +3,7 @@ import type { Track } from '../track/track';
 import { buildBarriers, buildRoad, type TriMesh } from '../track/trackMesh';
 import { buildCarMesh, type CarMesh } from '../car/carMesh';
 import type { Car } from '../car/car';
+import { buildScenery } from '../track/scenery';
 import { BARRIER_HEIGHT, COLORS, ROAD_MARGIN, SUSPENSION_REST, WHEEL_MOUNT_Y, WHEEL_RADIUS } from '../config';
 
 function toGeometry(mesh: TriMesh): THREE.BufferGeometry {
@@ -112,7 +113,7 @@ export class GameScene {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.scene.background = new THREE.Color(COLORS.sky);
-    this.scene.fog = new THREE.Fog(COLORS.horizon, 350, 1900);
+    this.scene.fog = new THREE.Fog(COLORS.horizon, 300, 2100);
 
     this.scene.add(new THREE.HemisphereLight(0xdfeaf2, 0x8a8068, 1.25));
     const sun = new THREE.DirectionalLight(0xfff2dc, 1.9);
@@ -127,9 +128,10 @@ export class GameScene {
     );
     this.scene.add(barriers);
 
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(8000, 8000), new THREE.MeshLambertMaterial({ color: COLORS.sea }));
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(6000, 6000), new THREE.MeshLambertMaterial({ color: COLORS.sea }));
     sea.rotation.x = -Math.PI / 2;
     this.scene.add(sea);
+    this.scene.add(buildScenery(track));
 
     this.resize();
     window.addEventListener('resize', () => this.resize());

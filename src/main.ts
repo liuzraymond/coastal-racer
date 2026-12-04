@@ -194,10 +194,13 @@ async function boot(): Promise<void> {
     const playerView = scene.cars[PLAYER_ID];
     if (mode === 'title') {
       // Slow orbit round the grid behind the title screen.
-      titleAngle += frame * 0.12;
+      titleAngle += frame * 0.1;
       const c = playerView.position;
-      scene.camera.position.set(c.x + Math.cos(titleAngle) * 17, c.y + 4.5, c.z + Math.sin(titleAngle) * 17);
-      scene.camera.lookAt(c.x + 10, c.y + 0.6, c.z);
+      const cam = scene.camera.position.set(c.x + Math.cos(titleAngle) * 20, c.y + 5, c.z + Math.sin(titleAngle) * 20);
+      // Aim to the left of the cars so they sit in the right-hand half, clear of the menu.
+      const ax = c.x - cam.x, az = c.z - cam.z;
+      const len = Math.hypot(ax, az) || 1;
+      scene.camera.lookAt(c.x + (az / len) * 7, c.y + 1, c.z - (ax / len) * 7);
       scene.camera.fov = 50;
       scene.camera.updateProjectionMatrix();
       chase.snap();

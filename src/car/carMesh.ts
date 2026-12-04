@@ -14,6 +14,22 @@ const dark = new THREE.MeshLambertMaterial({ color: 0x18191b });
 const rim = new THREE.MeshLambertMaterial({ color: 0x9a9da0 });
 const headlight = new THREE.MeshBasicMaterial({ color: 0xf4f1e4 });
 
+let shadowMap: THREE.CanvasTexture | null = null;
+function shadowTexture(): THREE.CanvasTexture {
+  if (shadowMap) return shadowMap;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 64;
+  const g = canvas.getContext('2d')!;
+  const grad = g.createRadialGradient(32, 32, 6, 32, 32, 32);
+  grad.addColorStop(0, 'rgba(0,0,0,0.5)');
+  grad.addColorStop(0.7, 'rgba(0,0,0,0.32)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grad;
+  g.fillRect(0, 0, 64, 64);
+  shadowMap = new THREE.CanvasTexture(canvas);
+  return shadowMap;
+}
+
 /** Tapers the top face of a box toward its centre to make a cabin or nose shape. */
 function taper(geo: THREE.BoxGeometry, sx: number, frontZ: number, backZ: number): THREE.BoxGeometry {
   const pos = geo.attributes.position;
@@ -76,6 +92,15 @@ export function buildCarMesh(color: number): CarMesh {
   flame.position.set(0, -0.05, -h.z - 0.8);
   flame.visible = false;
   group.add(flame);
+
+  // A soft dark patch under the car stands in for a shadow.
+  const shadow = new THREE.Mesh(
+    new THREE.PlaneGeometry(h.x * 2 + 0.7, h.z * 2 + 0.7),
+    new THREE.MeshBasicMaterial({ map: shadowTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }),
+  );
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.position.y = -0.6;
+  group.add(shadow);
 
   const wheels: THREE.Group[] = [];
   const tyreGeo = new THREE.CylinderGeometry(WHEEL_RADIUS, WHEEL_RADIUS, 0.26, 12);
