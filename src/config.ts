@@ -23,7 +23,11 @@ export const GRAVITY = -9.81 * 2;
 // Car body
 export const CAR_MASS = 1200;
 /** Half extents of the chassis collider: width, height, length. */
-export const CAR_HALF_EXTENTS = { x: 0.95, y: 0.3, z: 2.2 };
+export const CAR_HALF_EXTENTS = { x: 0.95, y: 0.4, z: 2.2 };
+/** The chassis collider has rounded edges so it slides along barriers instead of catching. */
+export const CAR_CORNER_RADIUS = 0.15;
+/** Metres ahead that contacts are predicted for fast-moving cars. */
+export const CAR_CCD_PREDICTION = 4;
 /** Centre of mass sits this far below the chassis centre. */
 export const CAR_COM_DROP = 0.35;
 /** Roll and pitch inertia are multiplied by this to calm the body. */
@@ -184,11 +188,44 @@ export const AVOID_CAR_WIDTH = 2.6; // lateral gap below which two cars would to
 export const AVOID_PASS_GAP = 3.2; // lateral distance kept from a car being passed
 export const AVOID_MIN_ROOM = 2.4; // road needed beside a car to try that side
 export const AVOID_RANGE_BASE = 8;
-export const AVOID_RANGE_PER_CLOSING = 1.3; // seconds of closing speed to look ahead
-export const AVOID_RANGE_MAX = 45;
+export const AVOID_RANGE_PER_CLOSING = 1.7; // seconds of closing speed to look ahead
+export const AVOID_RANGE_MAX = 75;
 export const AVOID_MIN_CLOSING = 1.5; // m/s faster than the car ahead before passing
 export const AVOID_HOLD = 0.7; // seconds to keep the offset after the car is clear
 export const AVOID_SHIFT_RATE = 5; // m/s of sideways line change
 export const AVOID_EDGE_MARGIN = 1.6; // metres kept from the barrier
 export const RAM_AGGRESSION = 0.7;
 export const RAM_TIME = 0.5;
+
+// Impacts, wrecks and respawn
+/** Sudden change of horizontal velocity (m/s in one step) that counts as an impact. */
+export const IMPACT_MIN_DV = 2.5;
+export const WRECK_DV_CAR = 12;
+export const WRECK_DV_WALL = 25;
+/** A barrier hit only wrecks when the car was driving almost straight into it. */
+export const WRECK_WALL_HEAD_ON = 0.8;
+export const WRECK_UPSIDE_DOWN_TIME = 1.5;
+export const WRECK_STUCK_TIME = 3;
+export const WRECK_STUCK_DISTANCE = 5;
+export const WRECK_TUMBLE_TIME = 2.0;
+/** Spin given to a fresh wreck, rad/s, and its upward pop, m/s. */
+export const WRECK_TUMBLE_SPIN = 5;
+export const WRECK_TUMBLE_POP = 3;
+export const RESPAWN_SPEED = 16.7; // 60 km/h
+export const RESPAWN_BACK = 10;
+export const RESPAWN_CLEARANCE = 8;
+export const RESPAWN_GHOST_TIME = 1.5;
+export const GHOST_CLEAR_DISTANCE = 4.5;
+/** Extra shove given to a car hit by a drifting or shockwaving car. */
+export const TAKEDOWN_DRIFT_MUL = 1.8;
+export const TAKEDOWN_SHOCKWAVE_MUL = 2.5;
+export const TAKEDOWN_CREDIT_TIME = 1;
+export const NEAR_MISS_GAP = 1.5; // metres between car sides
+export const NEAR_MISS_CLOSING = 5.6; // m/s
+export const NEAR_MISS_COOLDOWN = 3;
+
+// Barrier scraping
+export const SCRAPE_MARGIN = 0.12; // how close to the wall counts as touching it
+export const SCRAPE_DECEL = 9; // m/s² lost while rubbing along a barrier
+export const SCRAPE_MIN_SPEED = 12;
+export const AVOID_RANGE_FAR = 75;

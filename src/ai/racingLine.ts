@@ -39,7 +39,7 @@ export class RacingLine {
       const v = C.BOT_LINE_APEX_GAIN * apex[i] - C.BOT_LINE_ENTRY_GAIN * wide[i];
       raw[i] = Math.max(-max, Math.min(max, v));
     }
-    raw = smoothLoop(smoothLoop(raw, 16), 14);
+    raw = smoothLoop(smoothLoop(raw, 20), 16);
     this.offset = raw;
 
     // Curvature of the offset line, from its heading change in plan view.

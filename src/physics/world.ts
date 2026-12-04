@@ -1,7 +1,7 @@
 import RAPIER from '@dimforge/rapier3d-compat';
 import { Matrix4, Quaternion, Vector3 } from 'three';
 import type { Track } from '../track/track';
-import { buildRoad } from '../track/trackMesh';
+import { buildBarrierWall, buildRoad } from '../track/trackMesh';
 import {
   BARRIER_COLLIDER_HEIGHT, BARRIER_COLLIDER_SECTION, BARRIER_FRICTION, BARRIER_RESTITUTION,
   GRAVITY, PHYSICS_STEP,
@@ -33,6 +33,7 @@ export function initPhysics(): Promise<void> {
 }
 
 const BARRIER_HALF_THICKNESS = 0.5;
+const BARRIER_BACKSTOP_GAP = 0.9;
 
 export function createWorld(track: Track): PhysicsWorld {
   const world = new RAPIER.World({ x: 0, y: GRAVITY, z: 0 });
@@ -49,6 +50,18 @@ export function createWorld(track: Track): PhysicsWorld {
   );
 
   const barrierBody = world.createRigidBody(RAPIER.RigidBodyDesc.fixed());
+  for (const side of [-1, 1] as const) {
+    const wall = buildBarrierWall(track, side, -1, BARRIER_COLLIDER_HEIGHT - 1);
+    world.createCollider(
+      RAPIER.ColliderDesc.trimesh(wall.positions, wall.indices, RAPIER.TriMeshFlags.FIX_INTERNAL_EDGES)
+        .setFriction(BARRIER_FRICTION)
+        .setRestitution(BARRIER_RESTITUTION)
+        .setCollisionGroups(trackGroups),
+      barrierBody,
+    );
+  }
+
+  // Backstop: solid blocks a little behind the walls, in case anything gets through.
   const sections = Math.ceil(track.length / BARRIER_COLLIDER_SECTION);
   const sectionLength = track.length / sections;
   const p = new Vector3(), r = new Vector3(), u = new Vector3(), t = new Vector3();
@@ -62,7 +75,7 @@ export function createWorld(track: Track): PhysicsWorld {
     q.setFromRotationMatrix(basis.makeBasis(r, u, t));
     for (const side of [-1, 1]) {
       c.copy(p)
-        .addScaledVector(r, side * (track.halfWidth + BARRIER_HALF_THICKNESS))
+        .addScaledVector(r, side * (track.halfWidth + BARRIER_BACKSTOP_GAP + BARRIER_HALF_THICKNESS))
         .addScaledVector(u, BARRIER_COLLIDER_HEIGHT / 2 - 1);
       world.createCollider(
         RAPIER.ColliderDesc.cuboid(BARRIER_HALF_THICKNESS, BARRIER_COLLIDER_HEIGHT / 2, sectionLength * 0.6)

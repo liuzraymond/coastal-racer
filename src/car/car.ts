@@ -51,7 +51,9 @@ export class Car {
     readonly id: number,
   ) {
     this.body = world.createRigidBody(
-      RAPIER.RigidBodyDesc.dynamic().setCcdEnabled(true).setCanSleep(false),
+      // Soft CCD: contacts are predicted ahead of fast bodies. Hard CCD on both cars of a
+      // pair made them pass through each other, and with none at all a fast car slides under.
+      RAPIER.RigidBodyDesc.dynamic().setSoftCcdPrediction(C.CAR_CCD_PREDICTION).setCanSleep(false),
     );
     const h = C.CAR_HALF_EXTENTS;
     const m = C.CAR_MASS;
@@ -61,7 +63,7 @@ export class Car {
       z: (m / 3) * (h.x * h.x + h.y * h.y) * C.CAR_INERTIA_SCALE * 2,
     };
     this.collider = world.createCollider(
-      RAPIER.ColliderDesc.cuboid(h.x, h.y, h.z)
+      RAPIER.ColliderDesc.roundCuboid(h.x - C.CAR_CORNER_RADIUS, h.y - C.CAR_CORNER_RADIUS, h.z - C.CAR_CORNER_RADIUS, C.CAR_CORNER_RADIUS)
         .setMassProperties(m, { x: 0, y: -C.CAR_COM_DROP, z: 0 }, inertia, { x: 0, y: 0, z: 0, w: 1 })
         .setFriction(C.CAR_CHASSIS_FRICTION)
         .setRestitution(C.CAR_CHASSIS_RESTITUTION)

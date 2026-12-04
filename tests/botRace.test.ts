@@ -3,6 +3,7 @@ import { NO_INPUT } from '../src/car/carInput';
 import { Simulation, type Difficulty } from '../src/sim/simulation';
 
 interface Result {
+  wrecks: number[];
   finished: boolean[];
   finishTime: (number | null)[];
   bestLap: (number | null)[];
@@ -36,6 +37,7 @@ async function runRace(difficulty: Difficulty): Promise<Result> {
     finishTime: st.map((s) => s.finishTime),
     bestLap: st.map((s) => s.bestLap),
     drifted, usedNitro, maxLateral,
+    wrecks: bots.map((id) => sim.wrecks.wreckCount(id)),
   };
 }
 
@@ -70,6 +72,11 @@ describe('bots race the circuit', () => {
     // Bot ids 1..5 are slow to fast, so finish times should mostly fall.
     const order = [0, 1, 2, 3, 4].sort((a, b) => r.finishTime[a]! - r.finishTime[b]!);
     order.forEach((bot, place) => expect(Math.abs((4 - bot) - place)).toBeLessThanOrEqual(1));
+  }, 120000);
+
+  test('on medium no bot wrecks more than three times', async () => {
+    const r = await get('medium');
+    for (const count of r.wrecks) expect(count).toBeLessThanOrEqual(3);
   }, 120000);
 
   test('bots drift and use nitro during a race', async () => {

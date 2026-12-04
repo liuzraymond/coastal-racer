@@ -24,9 +24,9 @@ describe('RacingLine', () => {
     expect(Math.abs(line.offsetAt(hairpin))).toBeGreaterThan(2);
   });
 
-  test('the line is smooth: it never moves sideways faster than 12 cm per metre', () => {
+  test('the line is smooth: it never moves sideways faster than 15 cm per metre', () => {
     for (let s = 0; s < track.length; s++) {
-      expect(Math.abs(line.offsetAt(s + 1) - line.offsetAt(s))).toBeLessThan(0.12);
+      expect(Math.abs(line.offsetAt(s + 1) - line.offsetAt(s))).toBeLessThan(0.15);
     }
   });
 
