@@ -145,7 +145,12 @@ export class GameScene {
   }
 
   clearCars(): void {
-    for (const view of this.cars) this.scene.remove(view.mesh.group);
+    for (const view of this.cars) {
+      this.scene.remove(view.mesh.group);
+      // Geometry is built per car; the paint and light materials are too. Shared materials are left alone.
+      view.mesh.group.traverse((node) => { if (node instanceof THREE.Mesh) node.geometry.dispose(); });
+      for (const material of view.mesh.ownMaterials) material.dispose();
+    }
     this.cars.length = 0;
   }
 

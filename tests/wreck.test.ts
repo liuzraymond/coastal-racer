@@ -106,6 +106,14 @@ describe('WreckManager', () => {
     expect(a.tick(0.4, false)).toEqual([{ carId: 0, byCarId: null }]);
   });
 
+  test('a car that is not being driven is never counted as stuck', () => {
+    const a = setup([100]);
+    for (let i = 0; i < 60 * 8; i++) a.wrecks.update(a.carS, DT, true, [false]);
+    expect(a.wrecks.stateOf(0)).toBe('ok');
+    for (let i = 0; i < 60 * 3.2; i++) a.wrecks.update(a.carS, DT, true, [true]);
+    expect(a.wrecks.stateOf(0)).toBe('tumbling');
+  });
+
   test('respawn is just behind where the car wrecked, and moves back if another car is there', () => {
     const a = setup([500, 300]);
     expect(a.wrecks.findRespawnS(0, [500, 300])).toBeCloseTo(490, 0);

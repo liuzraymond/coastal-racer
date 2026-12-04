@@ -26,6 +26,26 @@ export interface SimEvents {
 }
 
 export const PLAYER_ID = 0;
+
+/**
+ * Who a car hit, given how much every car's velocity changed this step.
+ * It is the nearest car in touching distance that was itself knocked; if there is none,
+ * the car hit a barrier. A car that is merely alongside is not blamed.
+ */
+export function findOtherParty(
+  id: number, deltaV: number[], positions: { x: number; y: number; z: number }[], ghosts: boolean[],
+): number | null {
+  let other: number | null = null, best = C.IMPACT_PAIR_DISTANCE;
+  const p = positions[id];
+  for (let o = 0; o < positions.length; o++) {
+    if (o === id || ghosts[o] || deltaV[o] < C.IMPACT_PAIR_MIN_DV) continue;
+    const q = positions[o];
+    const d = Math.hypot(q.x - p.x, q.y - p.y, q.z - p.z);
+    if (d < best) { best = d; other = o; }
+  }
+  return other;
+}
+
 const IDLE_BOOST = { accelMul: 1, topSpeedMul: 1 };
 
 /** Owns the physics world, the cars, the race and the bots. No rendering. */
@@ -51,7 +71,7 @@ export class Simulation {
   readonly carLateral: number[] = [];
   private readonly preVel: { x: number; z: number }[] = [];
   private readonly wasAttacking: (false | 'drift' | 'shockwave')[] = [];
-  private readonly lastHitBy: { by: number; at: number }[] = [];
+  private readonly lastHitBy: { by: number; at: number; takedown: boolean }[] = [];
   private readonly nearMissAt = new Map<number, number>();
   private clock = 0;
 
@@ -85,7 +105,7 @@ export class Simulation {
       this.carLateral.push(0);
       this.preVel.push({ x: 0, z: 0 });
       this.wasAttacking.push(false);
-      this.lastHitBy.push({ by: -1, at: -Infinity });
+      this.lastHitBy.push({ by: -1, at: -Infinity, takedown: false });
     }
 
     this.line = new RacingLine(this.track);
@@ -171,56 +191,55 @@ export class Simulation {
       this.detectImpacts();
       this.detectNearMisses();
     }
-    for (const w of this.wrecks.update(this.carS, dt, this.race.phase === 'racing')) {
-      let by = w.byCarId;
+    const driving = this.lastInputs.map((i) => i.throttle > 0 || i.brake > 0);
+    for (const w of this.wrecks.update(this.carS, dt, this.race.phase === 'racing', driving)) {
+      // A takedown is a wreck caused by a car that was drifting or in a shockwave when it hit.
       const hit = this.lastHitBy[w.carId];
-      if (by === null && this.clock - hit.at <= C.TAKEDOWN_CREDIT_TIME) by = hit.by;
-      if (by !== null && by >= 0) this.nitros[by].add(C.NITRO_TAKEDOWN_GAIN);
-      this.events.onWreck?.(w.carId, by);
+      const credited = hit.takedown && this.clock - hit.at <= C.TAKEDOWN_CREDIT_TIME ? hit.by : null;
+      if (credited !== null) this.nitros[credited].award(C.NITRO_TAKEDOWN_GAIN);
+      this.events.onWreck?.(w.carId, credited);
     }
     this.race.update(this.sMap, dt);
   }
 
   /** Finds cars whose velocity changed sharply this step and tells the wreck manager. */
   private detectImpacts(): void {
-    const hits: { id: number; dv: number; dx: number; dz: number; headOn: number; other: number | null }[] = [];
+    const n = this.cars.length;
+    const dvs: number[] = [], dxs: number[] = [], dzs: number[] = [];
+    const positions = this.cars.map((c) => { const t = c.body.translation(); return { x: t.x, y: t.y, z: t.z }; });
+    const ghosts = this.cars.map((c) => c.isGhost);
     for (const car of this.cars) {
-      if (this.wrecks.stateOf(car.id) !== 'ok') continue;
       const v = car.body.linvel();
       const pre = this.preVel[car.id];
-      const dx = v.x - pre.x, dz = v.z - pre.z;
-      const dv = Math.hypot(dx, dz);
-      if (dv < C.IMPACT_MIN_DV) continue;
-      const speed = Math.hypot(pre.x, pre.z);
-      const headOn = speed > 1 ? -(pre.x * dx + pre.z * dz) / (speed * dv) : 0;
-      // The other party is the nearest car in touching distance; otherwise it was a barrier.
-      let other: number | null = null, best = 5.6;
-      const p = car.position.clone();
-      for (const o of this.cars) {
-        if (o === car || o.isGhost) continue;
-        const d = o.position.distanceTo(p);
-        if (d < best) { best = d; other = o.id; }
-      }
-      hits.push({ id: car.id, dv, dx, dz, headOn, other });
+      dxs.push(v.x - pre.x);
+      dzs.push(v.z - pre.z);
+      dvs.push(Math.hypot(v.x - pre.x, v.z - pre.z));
     }
-    for (const h of hits) {
-      let dv = h.dv;
-      if (h.other !== null) {
-        const attackerMode = this.wasAttacking[h.other];
-        const selfMode = this.wasAttacking[h.id];
-        if (attackerMode && !selfMode) {
-          // Takedown: the victim is shoved harder, in the direction it was already knocked.
+    for (let id = 0; id < n; id++) {
+      if (this.wrecks.stateOf(id) !== 'ok' || dvs[id] < C.IMPACT_MIN_DV) continue;
+      const pre = this.preVel[id];
+      const speed = Math.hypot(pre.x, pre.z);
+      const headOn = speed > 1 ? -(pre.x * dxs[id] + pre.z * dzs[id]) / (speed * dvs[id]) : 0;
+      const other = findOtherParty(id, dvs, positions, ghosts);
+      let dv = dvs[id];
+      if (other !== null) {
+        const attackerMode = this.wasAttacking[other];
+        const selfMode = this.wasAttacking[id];
+        const takedown = Boolean(attackerMode) && !selfMode;
+        if (takedown) {
+          // The victim is shoved harder, in the direction it was already knocked.
           const mul = attackerMode === 'shockwave' ? C.TAKEDOWN_SHOCKWAVE_MUL : C.TAKEDOWN_DRIFT_MUL;
           const extra = (mul - 1) * C.CAR_MASS;
-          this.cars[h.id].body.applyImpulse({ x: h.dx * extra, y: 0, z: h.dz * extra }, true);
+          this.cars[id].body.applyImpulse({ x: dxs[id] * extra, y: 0, z: dzs[id] * extra }, true);
           dv *= mul;
         } else if (selfMode && !attackerMode) {
+          // The attacker rides out its own takedown.
           dv /= selfMode === 'shockwave' ? C.TAKEDOWN_SHOCKWAVE_MUL : C.TAKEDOWN_DRIFT_MUL;
         }
-        this.lastHitBy[h.id] = { by: h.other, at: this.clock };
+        this.lastHitBy[id] = { by: other, at: this.clock, takedown };
       }
-      this.wrecks.reportImpact(h.id, h.other, dv, h.headOn);
-      this.events.onImpact?.(h.id, dv);
+      this.wrecks.reportImpact(id, other, dv, headOn);
+      this.events.onImpact?.(id, dv);
     }
   }
 
@@ -230,19 +249,24 @@ export class Simulation {
     for (let i = 0; i < n; i++) {
       for (let j = i + 1; j < n; j++) {
         if (this.wrecks.stateOf(i) !== 'ok' || this.wrecks.stateOf(j) !== 'ok') continue;
-        if (Math.abs(this.track.delta(this.carS[i], this.carS[j])) > 3) continue;
+        if (Math.abs(this.track.delta(this.carS[i], this.carS[j])) > C.NEAR_MISS_ALONG) continue;
         const sideGap = Math.abs(this.carLateral[i] - this.carLateral[j]) - C.CAR_HALF_EXTENTS.x * 2;
         if (sideGap <= 0.05 || sideGap > C.NEAR_MISS_GAP) continue;
         const vi = this.cars[i].speed, vj = this.cars[j].speed;
         if (Math.abs(vi - vj) < C.NEAR_MISS_CLOSING) continue;
         const key = i * n + j;
         if (this.clock - (this.nearMissAt.get(key) ?? -Infinity) < C.NEAR_MISS_COOLDOWN) continue;
-        if (this.clock - this.lastHitBy[i].at < 0.5 || this.clock - this.lastHitBy[j].at < 0.5) continue;
+        if (this.clock - this.lastHitBy[i].at < C.NEAR_MISS_AFTER_HIT || this.clock - this.lastHitBy[j].at < C.NEAR_MISS_AFTER_HIT) continue;
         this.nearMissAt.set(key, this.clock);
         const faster = vi > vj ? i : j;
         this.nitros[faster].add(C.NITRO_NEAR_MISS_GAIN);
         this.events.onNearMiss?.(faster);
       }
     }
+  }
+
+  /** Frees the physics world. The simulation must not be used afterwards. */
+  dispose(): void {
+    this.world.free();
   }
 }

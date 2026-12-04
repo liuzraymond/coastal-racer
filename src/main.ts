@@ -1,7 +1,7 @@
 import { Vector3 } from 'three';
 import type { Difficulty } from './ai/skill';
 import { NO_INPUT, type CarInput } from './car/carInput';
-import { COLORS, MAX_STEPS_PER_FRAME, PHYSICS_STEP } from './config';
+import { COLORS, FINISH_BRAKE, MAX_STEPS_PER_FRAME, PHYSICS_STEP, RESULTS_DELAY } from './config';
 import { Keyboard } from './input';
 import { FixedStepper } from './loop';
 import { ChaseCamera } from './render/camera';
@@ -16,7 +16,6 @@ type Mode = 'title' | 'race' | 'paused' | 'results';
 
 const BEST_LAP_KEY = 'racer.bestLap';
 const NAMES = ['You', 'Okafor', 'Lindqvist', 'Marchetti', 'Tanaka', 'Reyes'];
-const RESULTS_DELAY = 2.2;
 
 function loadBestLap(): number | null {
   try {
@@ -83,10 +82,17 @@ async function boot(): Promise<void> {
     lastNitroMode = 'idle';
   };
 
+  let starting = false;
   const startRace = async (d: Difficulty) => {
+    if (starting) return;
+    starting = true;
     difficulty = d;
     screens.hide();
+    sfx.resume();
+    const previous = sim;
     sim = await Simulation.create(difficulty, events);
+    previous.dispose();
+    starting = false;
     bindSim();
     hud.setVisible(true);
     keyboard.sample();
@@ -117,7 +123,7 @@ async function boot(): Promise<void> {
     mode = 'paused';
     sfx.silence();
     screens.showPause(
-      () => { screens.hide(); stepper.reset(); keyboard.sample(); mode = 'race'; },
+      () => { screens.hide(); stepper.reset(); keyboard.sample(); sfx.resume(); mode = 'race'; },
       () => void startRace(difficulty),
       toTitle,
     );
@@ -135,7 +141,7 @@ async function boot(): Promise<void> {
   };
 
   // Debug handle: lets the game be driven and fast-forwarded from the console.
-  (window as unknown as Record<string, unknown>).__game = {
+  if (import.meta.env.DEV) (window as unknown as Record<string, unknown>).__game = {
     get sim() { return sim; },
     scene,
     start: startRace,
@@ -156,7 +162,9 @@ async function boot(): Promise<void> {
       } else {
         const steps = stepper.advance(frame);
         for (let i = 0; i < steps; i++) {
-          const input = sim.race.phase === 'finished' ? NO_INPUT : keyboard.sample();
+          // After the flag the car slows itself down rather than sailing into the next corner.
+          const coasting = { ...NO_INPUT, brake: sim.cars[PLAYER_ID].speed > 3 ? FINISH_BRAKE : 0 };
+          const input = sim.race.phase === 'finished' ? coasting : keyboard.sample();
           stepSim(input);
         }
       }

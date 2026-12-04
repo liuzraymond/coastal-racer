@@ -154,12 +154,12 @@ export class BotDriver {
    */
   private planAvoidance(self: Car, selfS: number, myLateral: number, others: OtherCar[], nitro: Nitro, dt: number): void {
     const speed = self.speed;
+    if (this.ramCooldown > 0) this.ramCooldown -= dt;
     const edge = this.track.halfWidth - C.AVOID_EDGE_MARGIN;
     this.followSpeed = Infinity;
     let blocker: { lateral: number; ds: number; speed: number } | null = null;
 
     for (const o of others) {
-      if (o.car.isGhost) continue;
       const ds = this.track.delta(selfS, o.s);
       if (ds < -6 || ds > C.AVOID_RANGE_MAX) continue;
       const theirLateral = this.track.project(o.car.position, o.s).lateral;
@@ -174,9 +174,10 @@ export class BotDriver {
           this.avoidTarget = want - this.line.offsetAt(selfS);
           this.avoidHold = C.AVOID_HOLD;
         }
-        if (o.isPlayer && this.skill.aggression > C.RAM_AGGRESSION && this.ramFor <= 0 &&
+        if (!o.car.isGhost && o.isPlayer && this.skill.aggression > C.RAM_AGGRESSION && this.ramFor <= 0 && this.ramCooldown <= 0 &&
             Math.abs(ds) < 3 && gapNow > 2 && gapNow < 4 && (self.isDrifting || nitro.mode !== 'idle')) {
           this.ramFor = C.RAM_TIME;
+          this.ramCooldown = C.RAM_COOLDOWN;
           this.ramSteer = Math.sign(theirLateral - myLateral) * 0.6;
         }
         continue;
@@ -222,4 +223,5 @@ export class BotDriver {
   }
 
   private followSpeed = Infinity;
+  private ramCooldown = 0;
 }

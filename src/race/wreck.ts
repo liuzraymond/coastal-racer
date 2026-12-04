@@ -45,8 +45,11 @@ export class WreckManager {
     if (wrecks) e.pending = { byCarId: otherCarId };
   }
 
-  /** Call once per step. Returns the cars wrecked on this step and who caused it. */
-  update(carS: number[], dt: number, racing: boolean): { carId: number; byCarId: number | null }[] {
+  /**
+   * Call once per step. Returns the cars wrecked on this step and who caused it.
+   * driving[id] says whether that car has throttle or brake applied; omit to treat all as driving.
+   */
+  update(carS: number[], dt: number, racing: boolean, driving?: boolean[]): { carId: number; byCarId: number | null }[] {
     const wrecked: { carId: number; byCarId: number | null }[] = [];
     for (const car of this.cars) {
       const e = this.entries[car.id];
@@ -54,7 +57,8 @@ export class WreckManager {
 
       if (e.state === 'ok') {
         e.upsideDownFor = car.isUpsideDown ? e.upsideDownFor + dt : 0;
-        if (racing) {
+        // Only a car that is trying to move can be stuck; one left parked is its driver's choice.
+        if (racing && (driving === undefined || driving[car.id])) {
           if (e.stuckRefS === null || Math.abs(this.track.delta(e.stuckRefS, s)) > C.WRECK_STUCK_DISTANCE) {
             e.stuckRefS = s;
             e.stuckFor = 0;

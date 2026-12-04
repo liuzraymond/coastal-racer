@@ -15,6 +15,8 @@ export class Nitro {
   /** Seconds since the current burn began; drives the perfect-nitro marker. */
   private sweepTime = Infinity;
   private shockwaveLeft = 0;
+  /** Rewards earned during a shockwave, paid when it ends. */
+  private owed = 0;
 
   get mode(): NitroMode {
     return this._mode;
@@ -48,6 +50,12 @@ export class Nitro {
   add(amount: number): void {
     if (this._mode === 'shockwave') return;
     this.level = Math.min(1, this.level + amount * this.fillMul);
+  }
+
+  /** A reward (such as a takedown) that is never lost: during a shockwave it is held and paid afterwards. */
+  award(amount: number): void {
+    if (this._mode === 'shockwave') this.owed += amount;
+    else this.add(amount);
   }
 
   pressNitro(): void {
@@ -95,6 +103,8 @@ export class Nitro {
         if (this.shockwaveLeft <= 1e-9) {
           this.level = 0;
           this._mode = 'idle';
+          this.add(this.owed);
+          this.owed = 0;
         }
         break;
     }
@@ -105,6 +115,7 @@ export class Nitro {
     this._mode = 'idle';
     this.sweepTime = Infinity;
     this.shockwaveLeft = 0;
+    this.owed = 0;
   }
 }
 

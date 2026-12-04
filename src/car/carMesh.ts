@@ -7,6 +7,8 @@ export interface CarMesh {
   wheels: THREE.Group[];
   brakeLights: THREE.MeshBasicMaterial;
   flame: THREE.Mesh;
+  /** Materials created for this car alone, to be disposed with it. */
+  ownMaterials: THREE.Material[];
 }
 
 const glass = new THREE.MeshLambertMaterial({ color: 0x1c2228 });
@@ -117,5 +119,5 @@ export function buildCarMesh(color: number): CarMesh {
     group.add(wheel);
     wheels.push(wheel);
   }
-  return { group, wheels, brakeLights, flame };
+  return { group, wheels, brakeLights, flame, ownMaterials: [paint, brakeLights, flame.material as THREE.Material, shadow.material as THREE.Material] };
 }

@@ -75,11 +75,9 @@ export const STEER_RETURN_RATE = 4.0;
 // Drift
 export const DRIFT_MIN_SPEED = 12;
 export const DRIFT_MIN_SLIP = 0.15;
-/** Rear side stiffness while drifting, as a fraction of normal (legacy; tyres mostly let go). */
-export const DRIFT_REAR_GRIP = 1;
-export const DRIFT_FRONT_GRIP = 1;
 /** Tyre grip budget while drifting; small, because the slide is steered directly. */
 export const DRIFT_TYRE_FRICTION_SLIP = 0.2;
+export const DRIFT_ENGAGE_TIME = 0.12;
 export const DRIFT_RECOVER_TIME = 0.3;
 /** Slip angle held at full lock. */
 export const DRIFT_TARGET_SLIP = 0.5;
@@ -228,4 +226,14 @@ export const NEAR_MISS_COOLDOWN = 3;
 export const SCRAPE_MARGIN = 0.12; // how close to the wall counts as touching it
 export const SCRAPE_DECEL = 9; // m/s² lost while rubbing along a barrier
 export const SCRAPE_MIN_SPEED = 12;
-export const AVOID_RANGE_FAR = 75;
+
+// Impact pairing
+/** Centre distance within which another car can be the other party to an impact. */
+export const IMPACT_PAIR_DISTANCE = 5.6;
+/** The other car must itself have been knocked at least this much (m/s) in the same step. */
+export const IMPACT_PAIR_MIN_DV = 1;
+export const NEAR_MISS_ALONG = 3; // metres along the track within which a pass counts
+export const NEAR_MISS_AFTER_HIT = 0.5; // seconds after contact during which no near miss is given
+export const RESULTS_DELAY = 2.2; // seconds between the flag and the results screen
+export const FINISH_BRAKE = 0.6; // brake applied to the player's car after the flag
+export const RAM_COOLDOWN = 4; // seconds before the same bot may ram again

@@ -134,6 +134,19 @@ describe('Nitro', () => {
     expect(n.level).toBe(1);
   });
 
+  test('an award during a shockwave is paid when the shockwave ends', () => {
+    const n = full();
+    n.pressShockwave();
+    n.award(0.5);
+    expect(n.mode).toBe('shockwave');
+    tick(n, 2.05);
+    expect(n.mode).toBe('idle');
+    expect(n.level).toBeGreaterThanOrEqual(0.5);
+    const idle = new Nitro();
+    idle.award(0.3);
+    expect(idle.level).toBeCloseTo(0.3, 6);
+  });
+
   test('the bar trickles up slowly while idle', () => {
     const n = new Nitro();
     tick(n, 10);

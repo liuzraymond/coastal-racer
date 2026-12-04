@@ -206,7 +206,7 @@ export class Car {
     // Drift blend: 1 while drifting, easing back to 0 after release.
     const wantsDrift = input.drift && absSpeed > C.DRIFT_MIN_SPEED && grounded >= 2 &&
       (Math.abs(input.steer) > 0.1 || this.driftBlend > 0.5);
-    if (wantsDrift) this.driftBlend = Math.min(1, this.driftBlend + dt / 0.12);
+    if (wantsDrift) this.driftBlend = Math.min(1, this.driftBlend + dt / C.DRIFT_ENGAGE_TIME);
     else this.driftBlend = Math.max(0, this.driftBlend - dt / C.DRIFT_RECOVER_TIME);
     const d = this.driftBlend;
 
