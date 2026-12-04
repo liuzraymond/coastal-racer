@@ -1,47 +1,212 @@
 import { Vector3 } from 'three';
-import { Car } from './car/car';
-import { COLORS, MAX_STEPS_PER_FRAME, PHYSICS_STEP, TRACK_HALF_WIDTH } from './config';
+import type { Difficulty } from './ai/skill';
+import { NO_INPUT, type CarInput } from './car/carInput';
+import { COLORS, MAX_STEPS_PER_FRAME, PHYSICS_STEP } from './config';
 import { Keyboard } from './input';
 import { FixedStepper } from './loop';
-import { createWorld, initPhysics } from './physics/world';
 import { ChaseCamera } from './render/camera';
 import { GameScene } from './render/scene';
-import { Track } from './track/track';
-import { COASTAL_CIRCUIT } from './track/trackData';
+import { PLAYER_ID, Simulation } from './sim/simulation';
+import { Sfx } from './audio/sfx';
+import { Hud } from './ui/hud';
+import { Screens } from './ui/screens';
+import './ui/hud.css';
+
+type Mode = 'title' | 'race' | 'paused' | 'results';
+
+const BEST_LAP_KEY = 'racer.bestLap';
+const NAMES = ['You', 'Okafor', 'Lindqvist', 'Marchetti', 'Tanaka', 'Reyes'];
+const RESULTS_DELAY = 2.2;
+
+function loadBestLap(): number | null {
+  try {
+    const v = parseFloat(localStorage.getItem(BEST_LAP_KEY) ?? '');
+    return isFinite(v) && v > 0 ? v : null;
+  } catch {
+    return null;
+  }
+}
+
+function saveBestLap(v: number): void {
+  try { localStorage.setItem(BEST_LAP_KEY, String(v)); } catch { /* storage may be unavailable */ }
+}
 
 async function boot(): Promise<void> {
-  await initPhysics();
-  const track = Track.fromControlPoints(COASTAL_CIRCUIT, TRACK_HALF_WIDTH);
-  const { world } = createWorld(track);
-  const car = new Car(world, track, 0);
-  car.placeAt(-20, 0, 0);
-
   const canvas = document.getElementById('game') as HTMLCanvasElement;
-  const scene = new GameScene(canvas, track);
-  const view = scene.addCar(COLORS.cars[0]);
-  const chase = new ChaseCamera(scene.camera);
+  const ui = document.getElementById('ui') as HTMLElement;
   const keyboard = new Keyboard(window);
   const stepper = new FixedStepper(PHYSICS_STEP, MAX_STEPS_PER_FRAME);
+  const sfx = new Sfx();
+  const hud = new Hud(ui);
+  const screens = new Screens(ui);
   const velocity = new Vector3();
-  const boost = { accelMul: 1, topSpeedMul: 1 };
 
-  // Debug handle for driving the game from the console while it is being built.
-  (window as unknown as Record<string, unknown>).__game = { car, track, scene };
+  let mode: Mode = 'title';
+  let difficulty: Difficulty = 'medium';
+  let bestLap = loadBestLap();
+  let sim!: Simulation;
+  let goTimer = 0;
+  let finishedFor = 0;
+  let lastCount: number | null = null;
+  let lastNitroMode = 'idle';
+  let titleAngle = 0;
+
+  const events = {
+    onImpact(carId: number, dv: number) {
+      if (carId !== PLAYER_ID) return;
+      chase.shake(Math.min(1, dv / 18));
+      sfx.impact(Math.min(1, dv / 25));
+    },
+    onWreck(carId: number, by: number | null) {
+      if (carId === PLAYER_ID) hud.flash('WRECKED', 'bad');
+      else if (by === PLAYER_ID) { hud.flash('TAKEDOWN', 'good'); sfx.chime(); }
+    },
+    onNearMiss(carId: number) {
+      if (carId === PLAYER_ID) hud.flash('NEAR MISS', 'good');
+    },
+  };
+
+  sim = await Simulation.create(difficulty, events);
+  const scene = new GameScene(canvas, sim.track);
+  const chase = new ChaseCamera(scene.camera);
+
+  const bindSim = () => {
+    scene.clearCars();
+    for (const car of sim.cars) scene.addCar(COLORS.cars[car.id % COLORS.cars.length]);
+    sim.cars.forEach((car, i) => scene.cars[i].capture(car, PHYSICS_STEP));
+    stepper.reset();
+    chase.snap();
+    hud.attach(sim);
+    goTimer = 0;
+    finishedFor = 0;
+    lastCount = null;
+    lastNitroMode = 'idle';
+  };
+
+  const startRace = async (d: Difficulty) => {
+    difficulty = d;
+    screens.hide();
+    sim = await Simulation.create(difficulty, events);
+    bindSim();
+    hud.setVisible(true);
+    keyboard.sample();
+    mode = 'race';
+  };
+
+  const toTitle = () => {
+    mode = 'title';
+    hud.setVisible(false);
+    sfx.silence();
+    screens.showTitle(difficulty, bestLap, (d) => { sfx.resume(); void startRace(d); });
+  };
+
+  const showResults = () => {
+    mode = 'results';
+    sfx.silence();
+    const playerBest = sim.race.standingOf(PLAYER_ID).bestLap;
+    const newBest = playerBest !== null && (bestLap === null || playerBest < bestLap);
+    if (newBest) { bestLap = playerBest; saveBestLap(playerBest!); }
+    screens.showResults(
+      sim.race.standings(), PLAYER_ID, NAMES, sim.track.length, sim.race.laps, bestLap, newBest,
+      () => void startRace(difficulty), toTitle,
+    );
+  };
+
+  bindSim();
+  toTitle();
+
+  const stepSim = (input: CarInput) => {
+    sim.step(input);
+    sim.cars.forEach((car, i) => scene.cars[i].capture(car, PHYSICS_STEP));
+  };
+
+  // Debug handle: lets the game be driven and fast-forwarded from the console.
+  (window as unknown as Record<string, unknown>).__game = {
+    get sim() { return sim; },
+    scene,
+    start: startRace,
+    fastForward(seconds: number, input: Partial<CarInput> = {}) {
+      for (let i = 0; i < Math.round(seconds / PHYSICS_STEP); i++) stepSim({ ...NO_INPUT, ...input });
+    },
+  };
 
   let last = performance.now();
   scene.renderer.setAnimationLoop((now) => {
-    const frame = (now - last) / 1000;
+    const frame = Math.min(0.25, (now - last) / 1000);
     last = now;
-    const steps = stepper.advance(frame);
-    for (let i = 0; i < steps; i++) {
-      car.applyInput(keyboard.sample(), boost, PHYSICS_STEP);
-      world.step();
-      view.capture(car, PHYSICS_STEP);
+    const menu = keyboard.drainMenuEvents();
+
+    if (mode === 'race') {
+      if (menu.includes('pause') && sim.race.phase !== 'finished') {
+        mode = 'paused';
+        sfx.silence();
+        screens.showPause(
+          () => { screens.hide(); stepper.reset(); keyboard.sample(); mode = 'race'; },
+          () => void startRace(difficulty),
+          toTitle,
+        );
+      } else {
+        const steps = stepper.advance(frame);
+        for (let i = 0; i < steps; i++) {
+          const input = sim.race.phase === 'finished' ? NO_INPUT : keyboard.sample();
+          stepSim(input);
+        }
+      }
+    } else {
+      keyboard.sample(); // discard key edges while a menu is open
+      screens.handle(menu);
     }
-    const v = car.body.linvel();
-    velocity.set(v.x, v.y, v.z);
-    view.apply(stepper.alpha);
-    chase.update(view.position, view.quaternion, velocity, 0, Math.min(frame, 0.1));
+
+    // Countdown and messages.
+    if (mode === 'race') {
+      if (sim.race.phase === 'countdown') {
+        const n = Math.ceil(sim.race.countdown);
+        if (n !== lastCount) { lastCount = n; sfx.countdownBeep(false); }
+        hud.showCountdown(n);
+        goTimer = 0.9;
+      } else if (goTimer > 0) {
+        if (lastCount !== 0) { lastCount = 0; sfx.countdownBeep(true); }
+        hud.showCountdown('GO');
+        goTimer -= frame;
+      } else {
+        hud.showCountdown(null);
+      }
+      const nitroMode = sim.nitros[PLAYER_ID].mode;
+      if (nitroMode !== lastNitroMode) {
+        if (nitroMode === 'perfect') { hud.flash('PERFECT NITRO', 'good'); sfx.chime(); }
+        if (nitroMode === 'shockwave') hud.flash('SHOCKWAVE', 'good');
+        lastNitroMode = nitroMode;
+      }
+      if (sim.race.phase === 'finished') {
+        finishedFor += frame;
+        if (finishedFor > RESULTS_DELAY) showResults();
+      }
+      const input = sim.lastInputs[PLAYER_ID] ?? NO_INPUT;
+      sfx.update(sim.cars[PLAYER_ID].speed, input.throttle, sim.cars[PLAYER_ID].isDrifting, nitroMode);
+    }
+
+    // Draw.
+    sim.cars.forEach((car, i) => {
+      const input = sim.lastInputs[car.id] ?? NO_INPUT;
+      scene.cars[i].setEffects(input.brake > 0, sim.nitros[car.id].intensity, car.isGhost);
+      scene.cars[i].apply(stepper.alpha);
+    });
+    const playerView = scene.cars[PLAYER_ID];
+    if (mode === 'title') {
+      // Slow orbit round the grid behind the title screen.
+      titleAngle += frame * 0.12;
+      const c = playerView.position;
+      scene.camera.position.set(c.x + Math.cos(titleAngle) * 17, c.y + 4.5, c.z + Math.sin(titleAngle) * 17);
+      scene.camera.lookAt(c.x + 10, c.y + 0.6, c.z);
+      scene.camera.fov = 50;
+      scene.camera.updateProjectionMatrix();
+      chase.snap();
+    } else {
+      const v = sim.cars[PLAYER_ID].body.linvel();
+      velocity.set(v.x, v.y, v.z);
+      chase.update(playerView.position, playerView.quaternion, velocity, sim.nitros[PLAYER_ID].intensity, mode === 'race' ? frame : 0);
+    }
+    if (mode !== 'title') hud.update(sim, frame);
     scene.render(stepper.alpha);
   });
 }

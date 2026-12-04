@@ -78,6 +78,22 @@ export class CarView {
     });
   }
 
+  /** Brake lights and the nitro flame. intensity is 0 (off) to 1 (shockwave). */
+  setEffects(braking: boolean, nitroIntensity: number, ghost: boolean): void {
+    this.mesh.brakeLights.color.setHex(braking ? 0xff3b2a : 0x6a1410);
+    const flame = this.mesh.flame;
+    flame.visible = nitroIntensity > 0;
+    if (flame.visible) {
+      const flicker = 0.85 + Math.random() * 0.3;
+      flame.scale.set(1 + nitroIntensity * 0.6, (0.6 + nitroIntensity) * flicker, 1 + nitroIntensity * 0.6);
+      (flame.material as THREE.MeshBasicMaterial).color.setHex(
+        nitroIntensity >= 1 ? 0xc9a2ff : nitroIntensity > 0.5 ? 0xffd166 : 0x8fd0ff,
+      );
+    }
+    // A respawned car blinks until it can be hit again.
+    this.mesh.group.visible = !ghost || Math.floor(performance.now() / 90) % 2 === 0;
+  }
+
   apply(alpha: number): void {
     this.position.lerpVectors(this.prevPos, this.curPos, alpha);
     this.quaternion.slerpQuaternions(this.prevQuat, this.curQuat, alpha);
@@ -124,6 +140,11 @@ export class GameScene {
     this.cars.push(view);
     this.scene.add(view.mesh.group);
     return view;
+  }
+
+  clearCars(): void {
+    for (const view of this.cars) this.scene.remove(view.mesh.group);
+    this.cars.length = 0;
   }
 
   resize(): void {
