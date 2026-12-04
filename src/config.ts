@@ -134,3 +134,11 @@ export const NITRO_DRIFT_FULL_SPEED = 41.7; // 150 km/h
 export const NITRO_AIR_GAIN = 0.15; // per second
 export const NITRO_NEAR_MISS_GAIN = 0.08;
 export const NITRO_TAKEDOWN_GAIN = 0.5;
+
+// Race
+export const RACE_LAPS = 3;
+export const RACE_COUNTDOWN = 3;
+export const RACE_CHECKPOINTS = 8;
+export const WRONG_WAY_TIME = 1;
+/** A jump in track position larger than this in one step is a teleport, not driving. */
+export const TELEPORT_DISTANCE = 40;
