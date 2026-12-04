@@ -112,6 +112,20 @@ async function boot(): Promise<void> {
     );
   };
 
+  const pause = () => {
+    if (mode !== 'race' || sim.race.phase === 'finished') return;
+    mode = 'paused';
+    sfx.silence();
+    screens.showPause(
+      () => { screens.hide(); stepper.reset(); keyboard.sample(); mode = 'race'; },
+      () => void startRace(difficulty),
+      toTitle,
+    );
+  };
+  // Leaving the tab or window mid-race pauses it, so nothing is lost and the engine sound stops.
+  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  window.addEventListener('blur', pause);
+
   bindSim();
   toTitle();
 
@@ -138,13 +152,7 @@ async function boot(): Promise<void> {
 
     if (mode === 'race') {
       if (menu.includes('pause') && sim.race.phase !== 'finished') {
-        mode = 'paused';
-        sfx.silence();
-        screens.showPause(
-          () => { screens.hide(); stepper.reset(); keyboard.sample(); mode = 'race'; },
-          () => void startRace(difficulty),
-          toTitle,
-        );
+        pause();
       } else {
         const steps = stepper.advance(frame);
         for (let i = 0; i < steps; i++) {

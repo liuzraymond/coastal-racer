@@ -13,7 +13,7 @@ describe('bot skill', () => {
       expect(hard[i].cornerGrip).toBeGreaterThan(easy[i].cornerGrip);
       expect(hard[i].mistakesPerLap).toBeLessThan(easy[i].mistakesPerLap);
       expect(medium[i]).toEqual(BASE_SKILLS[i]);
-      expect(hard[i].cornerGrip).toBeLessThanOrEqual(1.04);
+      expect(hard[i].cornerGrip).toBeLessThanOrEqual(1.07);
     }
   });
 

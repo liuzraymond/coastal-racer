@@ -26,12 +26,12 @@ export const BASE_SKILLS: BotSkill[] = [
 ];
 
 /** Grip above 1 is still inside what the car can do; the player's own limit is higher. */
-export const MAX_GRIP = 1.04;
+export const MAX_GRIP = 1.07;
 
 const SHIFT: Record<Difficulty, { grip: number; mistakes: number; nitro: number }> = {
   easy: { grip: -0.07, mistakes: 1.5, nitro: -0.15 },
   medium: { grip: 0, mistakes: 1, nitro: 0 },
-  hard: { grip: 0.05, mistakes: 0.5, nitro: 0.1 },
+  hard: { grip: 0.08, mistakes: 0.4, nitro: 0.1 },
 };
 
 export function skillsFor(difficulty: Difficulty): BotSkill[] {
